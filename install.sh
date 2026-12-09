@@ -286,6 +286,7 @@ install_desktop_apps() {
 
     # Beekeeper Studio — the vendor .deb installs its own apt repo
     if ! command -v beekeeper-studio &>/dev/null; then
+        log_info "Installing Beekeeper Studio..."
         BEEKEEPER_URL=$(curl -sL https://api.github.com/repos/beekeeper-studio/beekeeper-studio/releases/latest | jq -r '.assets[] | select(.name | test("^beekeeper-studio_.*_amd64\\.deb$")) | .browser_download_url' | head -n 1)
         if [ -n "$BEEKEEPER_URL" ] && [ "$BEEKEEPER_URL" != "null" ]; then
             install_deb "Beekeeper Studio" "$BEEKEEPER_URL"
