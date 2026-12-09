@@ -8,25 +8,15 @@ Everything is driven by human-readable plain-text manifests and a single modular
 
 ## Quick Start on a Fresh Debian Install
 
-Run directly with a single command via `curl` (no manual git installation or cloning required). Minimal Debian installs do not ship `curl`, so install it first — it is the one prerequisite the script cannot provide for itself:
+Clone the repository and run the installer from the clone. The script is meant to be run from a local clone and does not bootstrap a remote copy.
 
 ```bash
-sudo apt install curl
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/brianjag/dotfiles/main/install.sh)"
-```
-
-*The script automatically unpacks the repository into `~/dotfiles`, installs all APT packages, Flatpaks, and manual tools, symlinks your Sway desktop configurations and dotfiles, and configures Git tracking.*
-
----
-
-### Running from an Existing Local Clone
-
-If you already have the repository on your machine:
-
-```bash
+git clone https://github.com/brianjag/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh
 ```
+
+*The script installs all APT packages, Flatpaks, and manual tools, then symlinks your Sway desktop configurations and dotfiles.*
 
 ---
 
@@ -90,7 +80,7 @@ Modifier key: **`Super`** (`Mod4`)
 | Shortcut | Action |
 | :--- | :--- |
 | `Super + Enter` | Open primary terminal (`alacritty`) |
-| `Super + a` / `Super + d` | Open application launcher (`wofi`) |
+| `Super + a` | Open application launcher (`wofi`) |
 | `Super + e` | Open file manager (`thunar`) |
 | `Super + Shift + e` | Open text editor (`l3afpad`) |
 | `Super + c` | Open calculator (`mate-calc`) |

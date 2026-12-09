@@ -53,7 +53,6 @@ client.urgent           #f38ba8 #1e1e2e #f38ba8 #f38ba8 #f38ba8
 bindsym $mod+Return exec $term
 bindsym $mod+Shift+q kill
 bindsym $mod+a exec $menu
-bindsym $mod+d exec $menu
 bindsym $mod+e exec $filemanager
 bindsym $mod+Shift+e exec $editor
 bindsym $mod+c exec $calc

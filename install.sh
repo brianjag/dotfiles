@@ -4,10 +4,9 @@
 #
 set -e
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
-REPO_URL="https://github.com/brianjag/dotfiles"
-TAR_URL="https://github.com/brianjag/dotfiles/archive/refs/heads/main.tar.gz"
-DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+# This installer only supports running from a local clone, so the dotfiles
+# directory is always the directory containing this script.
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 
 # Color output helpers
 BOLD='\033[1m'
@@ -31,41 +30,6 @@ check_user() {
     fi
 }
 
-bootstrap_dotfiles() {
-    # If the script is already running from a local clone containing packages
-    if [ -f "$DIR/packages" ]; then
-        DOTFILES_DIR="$DIR"
-        return 0
-    fi
-
-    log_info "Running via remote pipe. Bootstrapping dotfiles into $DOTFILES_DIR..."
-    mkdir -p "$DOTFILES_DIR"
-
-    if command -v curl &>/dev/null; then
-        curl -fsSL "$TAR_URL" | tar -xz --strip-components=1 -C "$DOTFILES_DIR"
-    elif command -v wget &>/dev/null; then
-        wget -qO- "$TAR_URL" | tar -xz --strip-components=1 -C "$DOTFILES_DIR"
-    else
-        log_error "Neither curl nor wget is available to download dotfiles."
-        exit 1
-    fi
-    log_success "Dotfiles repository unpacked into $DOTFILES_DIR."
-}
-
-setup_git_repo() {
-    if [ ! -d "$DOTFILES_DIR/.git" ] && command -v git &>/dev/null; then
-        log_info "Setting up git remote tracking in $DOTFILES_DIR..."
-        (
-            cd "$DOTFILES_DIR"
-            git init -b main
-            git remote add origin "$REPO_URL.git"
-            git fetch origin main 2>/dev/null || true
-            git reset --mixed origin/main 2>/dev/null || true
-        ) 2>/dev/null || true
-        log_success "Git tracking configured."
-    fi
-}
-
 install_apt() {
     log_info "Updating package lists..."
     sudo apt update
@@ -85,7 +49,6 @@ install_apt() {
     sudo systemctl enable --now bluetooth.service || true
     sudo systemctl enable --now NetworkManager.service || true
 
-    setup_git_repo
     log_success "APT packages and services configured."
 }
 
@@ -429,7 +392,6 @@ install_dotfiles() {
     # Helper scripts
     [ -f "$DOTFILES_DIR/bin/pomodoro" ] && link_target "$DOTFILES_DIR/bin/pomodoro" "$HOME/.local/bin/pomodoro"
 
-    setup_git_repo
     log_success "Dotfiles symlinked successfully."
 }
 
@@ -449,7 +411,6 @@ show_help() {
 
 main() {
     check_user
-    bootstrap_dotfiles
     case "${1:-all}" in
         all)
             install_apt
@@ -490,8 +451,6 @@ main() {
 }
 
 # Only run when executed directly, so the functions can be sourced for testing.
-# BASH_SOURCE is unset when the script is piped in via `bash -c "$(curl ...)"`,
-# which is the documented remote-install path, so treat that as direct too.
-if [[ -z "${BASH_SOURCE[0]:-}" || "${BASH_SOURCE[0]}" == "$0" ]]; then
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     main "$@"
 fi
