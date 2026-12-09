@@ -134,14 +134,14 @@ install_flatpaks() {
     export XDG_DATA_DIRS
 
     log_info "Configuring Flatpak & Flathub..."
-    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
     if [ -f "$DOTFILES_DIR/flatpaks" ]; then
         log_info "Installing Flatpak applications..."
         while IFS= read -r app || [ -n "$app" ]; do
             [[ "$app" =~ ^#.*$ || -z "$app" ]] && continue
             echo "-> Installing: $app"
-            flatpak install -y --noninteractive flathub "$app" || log_warn "Failed installing $app"
+            sudo flatpak install -y --noninteractive flathub "$app" || log_warn "Failed installing $app"
         done < "$DOTFILES_DIR/flatpaks"
     fi
     log_success "Flatpak applications installed."
@@ -199,13 +199,19 @@ install_cli_tools() {
         curl -fsSL https://opencode.ai/install | bash || true
     fi
 
-    # 6. Ollama
+    # 6. Google Antigravity CLI (agy)
+    if ! command -v agy &>/dev/null; then
+        log_info "Installing Google Antigravity CLI (agy)..."
+        curl -fsSL https://antigravity.google/cli/install.sh | bash || true
+    fi
+
+    # 7. Ollama
     if ! command -v ollama &>/dev/null; then
         log_info "Installing Ollama..."
         curl -fsSL https://ollama.com/install.sh | sh || true
     fi
 
-    # 7. Python CLI tools (yt-dlp, buku, beets) via pipx
+    # 8. Python CLI tools (yt-dlp, buku, beets) via pipx
     log_info "Ensuring pipx path is configured..."
     pipx ensurepath || true
 
@@ -252,12 +258,15 @@ install_desktop_apps() {
         install_deb "Google Chrome" "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
     fi
 
-    # LibreWolf
+    # LibreWolf (repo moved from deb.librewolf.net to repo.librewolf.net)
     if ! command -v librewolf &>/dev/null; then
         log_info "Configuring LibreWolf repository..."
-        curl -fsSL https://deb.librewolf.net/keyring.gpg | sudo gpg --dearmor --yes -o /etc/apt/keyrings/librewolf.gpg
-        echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/librewolf.gpg] http://deb.librewolf.net trixie main" | sudo tee /etc/apt/sources.list.d/librewolf.list
-        sudo apt update && sudo apt install -y librewolf || log_warn "LibreWolf install failed"
+        if curl -fsSL https://repo.librewolf.net/keyring.gpg | sudo gpg --dearmor --yes -o /etc/apt/keyrings/librewolf.gpg; then
+            echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/librewolf.gpg] https://repo.librewolf.net librewolf main" | sudo tee /etc/apt/sources.list.d/librewolf.list
+            sudo apt update && sudo apt install -y librewolf || log_warn "LibreWolf install failed"
+        else
+            log_warn "Could not fetch LibreWolf signing key"
+        fi
     fi
 
     # Calibre
@@ -295,6 +304,20 @@ install_desktop_apps() {
         install_deb "OnlyOffice Desktop Editors" "https://download.onlyoffice.com/install/desktop/editors/linux/onlyoffice-desktopeditors_amd64.deb"
     fi
 
+    # Jellyfin (official Debian/Ubuntu installer script)
+    if ! command -v jellyfin &>/dev/null; then
+        log_info "Installing Jellyfin..."
+        JF_TMP=$(mktemp -d)
+        if curl -fsSL https://repo.jellyfin.org/install-debuntu.sh -o "$JF_TMP/install-debuntu.sh" \
+            && curl -fsSL https://repo.jellyfin.org/install-debuntu.sh.sha256sum -o "$JF_TMP/install-debuntu.sh.sha256sum" \
+            && (cd "$JF_TMP" && sha256sum -c install-debuntu.sh.sha256sum); then
+            sudo bash "$JF_TMP/install-debuntu.sh" || log_warn "Jellyfin install failed"
+        else
+            log_warn "Could not download or verify the Jellyfin installer"
+        fi
+        rm -rf "$JF_TMP"
+    fi
+
     # JetBrains Toolbox (AppImage)
     if [ ! -f "$HOME/.local/bin/jetbrains-toolbox" ]; then
         log_info "Installing JetBrains Toolbox AppImage..."
@@ -327,6 +350,17 @@ install_desktop_apps() {
     if ! command -v code &>/dev/null; then
         log_info "Installing Visual Studio Code..."
         install_deb "Visual Studio Code" "https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64"
+    fi
+
+    # T3 Code (latest stable .deb from GitHub releases)
+    if ! dpkg -s t3code &>/dev/null; then
+        log_info "Installing T3 Code..."
+        T3_URL=$(curl -sL https://api.github.com/repos/pingdotgg/t3code/releases/latest | jq -r '.assets[] | select(.name | endswith("amd64.deb")) | .browser_download_url' | head -n 1)
+        if [ -n "$T3_URL" ] && [ "$T3_URL" != "null" ]; then
+            install_deb "T3 Code" "$T3_URL"
+        else
+            log_warn "Could not determine the T3 Code .deb download URL"
+        fi
     fi
 
     # Microsoft Edge
@@ -406,7 +440,7 @@ show_help() {
     echo "  apt         Install APT packages and configure services"
     echo "  zsh         Install oh-my-zsh and zsh-autosuggestions"
     echo "  flatpaks    Configure Flathub and install Flatpak apps"
-    echo "  cli         Install manual CLI tools (nvm, aws, gh, claude, opencode, ollama, pipx)"
+    echo "  cli         Install manual CLI tools (nvm, aws, gh, claude, opencode, agy, ollama, pipx)"
     echo "  apps        Install manual desktop apps (Chrome, LibreWolf, Calibre, Obsidian, etc.)"
     echo "  dotfiles    Symlink Sway, Waybar, Mako, Wofi, terminal configs, helper scripts, and wallpaper"
     echo "  help        Display this help message"
