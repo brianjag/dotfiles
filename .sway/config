@@ -37,8 +37,8 @@ input type:keyboard {
 }
 
 ### Appearance
-default_border pixel 2
-default_floating_border pixel 2
+default_border normal
+default_floating_border normal
 gaps inner 4
 gaps outer 2
 
